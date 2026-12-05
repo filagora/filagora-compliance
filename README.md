@@ -141,6 +141,10 @@ differs. Publish it with `php artisan vendor:publish --tag=filagora-compliance-c
 Extend through documented contracts, events and registries. Anything not documented
 is `@internal`.
 
+Step-by-step guides: [include your data in exports and erasures](docs/include-your-data-in-exports-and-erasures.md),
+[ask for cookie consent](docs/ask-for-cookie-consent.md) and
+[require acceptance of the privacy policy](docs/require-acceptance-of-the-privacy-policy.md).
+
 ## Testing
 
 ```bash
