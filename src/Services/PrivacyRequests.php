@@ -86,7 +86,7 @@ class PrivacyRequests
      * A request fulfilled by hand, with no audit yet, gets a fallback audit row (the fulfil
      * methods pass false: they write their own).
      */
-    public function changeStatus(PrivacyRequest $request, PrivacyRequestStatus $status, ?Model $reviewer = null, bool $fallbackAudit = true): PrivacyRequest
+    public function changeStatus(PrivacyRequest $request, PrivacyRequestStatus $status, ?Model $reviewer = null, bool $fallbackAudit = true, ?string $requesterEmail = null): PrivacyRequest
     {
         $from = $request->status;
 
@@ -106,7 +106,7 @@ class PrivacyRequests
                 $this->audit->record($request, 'request_fulfilled_status_update', $reviewer, ['fulfilled_at' => $request->fulfilled_at?->toIso8601String()]);
             }
 
-            PrivacyRequestStatusChanged::dispatch($request, $from, $status);
+            PrivacyRequestStatusChanged::dispatch($request, $from, $status, $requesterEmail);
         }
 
         return $request;
@@ -193,10 +193,14 @@ class PrivacyRequests
     {
         $user = $this->requireFulfillable($request, PrivacyRequestType::ERASURE);
 
-        DB::transaction(function () use ($request, $user, $actor): void {
+        // Erasure replaces the address, so it is read now: the person is told it is done at the
+        // address they used.
+        $email = trim((string) $user->getAttribute('email'));
+
+        DB::transaction(function () use ($request, $user, $actor, $email): void {
             $this->erasure->erase($user);
             $this->appendNote($request, 'User account anonymized via DSAR erasure action.');
-            $this->changeStatus($request, PrivacyRequestStatus::FULFILLED, $actor, false);
+            $this->changeStatus($request, PrivacyRequestStatus::FULFILLED, $actor, false, filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null);
             $this->audit->record($request, 'erasure_fulfilled', $actor, ['fulfilled_at' => $request->fulfilled_at?->toIso8601String()]);
         });
 

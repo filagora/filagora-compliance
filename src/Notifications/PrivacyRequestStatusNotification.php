@@ -20,6 +20,7 @@ final class PrivacyRequestStatusNotification extends PrivacyMail
         PrivacyRequest $request,
         private readonly PrivacyRequestStatus $from,
         private readonly PrivacyRequestStatus $to,
+        private readonly bool $accountErased = false,
     ) {
         parent::__construct($request);
     }
@@ -45,7 +46,8 @@ final class PrivacyRequestStatusNotification extends PrivacyMail
             }
         }
 
-        $link = MailLinks::requesterPage();
+        // The account is gone after an erasure, so there is no page to send them to.
+        $link = $this->accountErased ? null : MailLinks::requesterPage();
 
         return $link !== null ? $mail->action(__('filagora-compliance::mail.status.action'), $link) : $mail;
     }
