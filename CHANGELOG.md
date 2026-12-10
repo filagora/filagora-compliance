@@ -5,6 +5,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-10
+
+### Fixed
+
+- Fulfilling an erasure now tells the person it is done at the address they used. The status mail used to go to the account after it was anonymised, so it was sent to `deleted-user-N@anonymized.invalid` and bounced. The address is read before erasing and carried on `PrivacyRequestStatusChanged::$requesterEmail` (and the new last argument of `PrivacyRequests::changeStatus()`); hosts that send their own mail should write to it when it is set. That mail has no link to the account page, which no longer exists.
+
 ## [0.1.3] - 2026-11-14
 
 ### Changed
