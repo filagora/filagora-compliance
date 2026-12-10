@@ -44,7 +44,15 @@ final class SendPrivacyMail
             return;
         }
 
-        $this->notifyRequester($event->request->user, new PrivacyRequestStatusNotification($event->request, $event->from, $event->to));
+        $notification = new PrivacyRequestStatusNotification($event->request, $event->from, $event->to, $event->requesterEmail !== null);
+
+        if ($event->requesterEmail !== null) {
+            Notification::route('mail', $event->requesterEmail)->notify($notification);
+
+            return;
+        }
+
+        $this->notifyRequester($event->request->user, $notification);
     }
 
     public function replied(PrivacyReplySent $event): void

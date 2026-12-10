@@ -324,6 +324,30 @@ it('fulfils an erasure: every contributor erases, then the user is anonymised, a
         ->and(auditsOf($request))->toBe(['erasure_fulfilled']);
 });
 
+it('tells the person an erasure is done at the address they had before it was anonymised', function () {
+    $user = TestUser::make('Leaving');
+    $originalEmail = $user->email;
+
+    requests()->fulfilErasure(openRequest($user, 'erasure'));
+
+    expect($user->refresh()->email)->toEndWith('@anonymized.invalid');
+    Notification::assertNothingSentTo($user);
+    Notification::assertSentOnDemand(PrivacyRequestStatusNotification::class, function ($notification, $channels, $notifiable) use ($originalEmail) {
+        $mail = $notification->toMail($notifiable);
+
+        return $notifiable->routes['mail'] === $originalEmail && $mail->actionUrl === null;
+    });
+});
+
+it('still writes to the account for a status change that is not an erasure', function () {
+    $user = TestUser::make('Staying');
+
+    requests()->fulfilExport(openRequest($user, 'export'));
+
+    Notification::assertSentTo($user, PrivacyRequestStatusNotification::class);
+    Notification::assertSentOnDemandTimes(PrivacyRequestStatusNotification::class, 0);
+});
+
 it('leaves the person and the request untouched if erasure fails part way', function () {
     app(PrivacyContributorRegistry::class)->register(new class implements PrivacyContributor
     {
